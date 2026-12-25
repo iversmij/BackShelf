@@ -75,7 +75,14 @@ svg{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-lin
 .taste{display:grid;grid-template-columns:104px 44px minmax(0,1fr) 44px;align-items:center;gap:4px;min-height:46px}.taste button{width:44px;height:44px;font-size:24px;color:var(--dim);line-height:1}.taste button[aria-pressed=true]{color:var(--beam)}
 .ax{height:12px;position:relative;background:var(--panel);border-radius:2px}.ax::after{content:"";position:absolute;left:50%;top:-4px;bottom:-4px;width:1px;background:var(--dim)}.ax i{position:absolute;top:0;bottom:0;background:var(--beam)}.ax i.neg{background:#e0596b}
 .duel{display:grid;grid-template-columns:1fr 1fr;gap:14px;max-width:380px;margin-top:12px}
-.deck{max-width:320px;margin:14px auto 0;text-align:center}.deck .poster{width:min(100%,25vh);margin:auto}.deck .stars{justify-content:center}
+.deck{max-width:390px;margin:12px auto 0}.deck .duel{margin:10px auto 0}.deck .duel .poster{max-height:36vh;aspect-ratio:auto}.deck .duel img{aspect-ratio:2/3}
+.pile{position:relative;height:min(44vh,480px);display:grid;place-items:center}.pile>*{grid-area:1/1}
+.swipe{height:100%;aspect-ratio:2/3;border-radius:10px;overflow:hidden;position:relative;background:var(--velvet);touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;cursor:grab;box-shadow:0 8px 24px #0008}
+.swipe .poster{width:100%;height:100%;border-radius:0;pointer-events:none}.swipe .cap{position:absolute;inset:auto 0 0;padding:60px 14px 12px;background:linear-gradient(transparent,#1d070de6 60%);pointer-events:none}
+.swipe.under{transform:scale(.94) translateY(14px);opacity:.45;box-shadow:none}.swipe.fly{transition:transform .2s ease-in,opacity .2s}
+.stamp{position:absolute;top:16px;left:50%;transform:translateX(-50%);padding:6px 14px;border-radius:6px;font:700 24px/1.1 var(--head);white-space:nowrap;opacity:0;background:var(--beam);color:var(--deep);pointer-events:none}.stamp.no{background:var(--ink);color:var(--velvet)}
+.votes{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:20px}.votes button{display:grid;justify-items:center;align-content:start;gap:6px;font-size:13px;font-weight:600;line-height:1.15}.votes i{width:58px;height:58px;border-radius:50%;display:grid;place-items:center;background:var(--panel)}.votes svg{width:26px;height:26px}.votes .y i{background:var(--beam);color:var(--deep)}
+.under-deck{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-top:10px}
 .svc{display:grid;grid-template-columns:repeat(auto-fill,minmax(148px,1fr));gap:8px;margin-top:12px}.svc button{display:flex;gap:10px;align-items:center;padding:8px;border-radius:8px;border:2px solid var(--line);text-align:left;min-height:60px;font-weight:500;line-height:1.15;font-size:15px}.svc img{width:40px;height:40px;border-radius:8px;flex:none}.svc [aria-pressed=true]{border-color:var(--beam);background:var(--panel)}
 .setup{max-width:560px;margin:auto}.setup ol{padding-left:22px;margin:12px 0}.setup li{margin:8px 0}.setup .stack>*+*{margin-top:14px}
 .err{color:#ffb3b8;font-weight:600}
@@ -96,7 +103,7 @@ const API='https://api.themoviedb.org/3',IMG='https://image.tmdb.org/t/p/',WEEK=
 const $=s=>document.querySelector(s),esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const num=n=>Number(n||0).toLocaleString('en-GB'),wait=ms=>new Promise(r=>setTimeout(r,ms)),clamp=(x,a,b)=>Math.min(b,Math.max(a,x));
 const plural=(n,w)=>num(n)+' '+w+(n===1||w==='series'?'':'s');
-const I={home:'<path d="M3 5c4 2 14 2 18 0v14c-4-2-14-2-18 0z"/><path d="m10 9 5 3-5 3z"/>',all:'<path d="M4 4v16M8 4v16M12 4v16M15 5l5 15"/>',rate:'<path d="M12 3l2.7 5.9 6.3.8-4.600 4.400 1.200 6.400L12 17.400l-5.600 3.100 1.200-6.400L3 9.700l6.300-.8z"/>',you:'<circle cx="12" cy="8" r="4"/><path d="M4 21c1-5 4-7 8-7s7 2 8 7"/>',set:'<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>',x:'<path d="M5 5l14 14M19 5 5 19"/>',up:'<path d="m5 15 7-7 7 7"/>',dn:'<path d="m5 9 7 7 7-7"/>'};
+const I={home:'<path d="M3 5c4 2 14 2 18 0v14c-4-2-14-2-18 0z"/><path d="m10 9 5 3-5 3z"/>',all:'<path d="M4 4v16M8 4v16M12 4v16M15 5l5 15"/>',rate:'<path d="M12 3l2.7 5.9 6.3.8-4.600 4.400 1.200 6.400L12 17.400l-5.600 3.100 1.200-6.400L3 9.700l6.300-.8z"/>',you:'<circle cx="12" cy="8" r="4"/><path d="M4 21c1-5 4-7 8-7s7 2 8 7"/>',set:'<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>',x:'<path d="M5 5l14 14M19 5 5 19"/>',like:'<path d="M7 11v9H4v-9zM7 11l4-8c2 0 3 1 3 3l-1 4h5c1.500 0 2.300 1.200 2 2.500l-1.500 6C18.200 19.400 17.500 20 16.500 20H7"/>',love:'<path d="M12 20S4 15 4 9a4 4 0 0 1 8-1.500A4 4 0 0 1 20 9c0 6-8 11-8 11z"/>',unseen:'<path d="M4 4l16 16M9.500 5.500C15 4 19.500 7.500 21.500 12a14 14 0 0 1-2.700 4M14.500 18.500C9 20 4.500 16.500 2.500 12a14 14 0 0 1 3-4.200"/>',up:'<path d="m5 15 7-7 7 7"/>',dn:'<path d="m5 9 7 7 7-7"/>'};
 const ic=n=>`<svg viewBox="0 0 24 24" aria-hidden="true">${I[n]}</svg>`;
 const GN={28:'Action',12:'Adventure',16:'Animation',35:'Comedy',80:'Crime',99:'Documentary',18:'Drama',10751:'Family',14:'Fantasy',36:'History',27:'Horror',10402:'Music',9648:'Mystery',10749:'Romance',878:'Sci-fi',53:'Thriller',10752:'War',37:'Western',10764:'Reality',10767:'Talk show',10766:'Soap',10763:'News'};
 /* Series use their own genre numbers, so they are mapped on to the film ones: taste carries across both. */
@@ -112,7 +119,7 @@ const db={
  set:(k,v)=>new Promise(r=>{if(!idb){mem.set(k,v);return r(true)}try{const t=idb.transaction('kv','readwrite');t.objectStore('kv').put(v,k);t.oncomplete=()=>r(true);t.onabort=t.onerror=()=>r(false)}catch{r(false)}}),
  clear:()=>new Promise(r=>{mem.clear();if(!idb)return r();const t=idb.transaction('kv','readwrite');t.objectStore('kv').clear();t.oncomplete=t.onabort=()=>r()})
 };
-const blank=()=>({key:'',region:'GB',services:[],ratings:{},order:[],list:{},hide:{},skip:{},asked:{},pend:{},recent:[],adj:{},ask:true});
+const blank=()=>({key:'',region:'GB',services:[],ratings:{},order:[],list:{},hide:{},skip:{},asked:{},pend:{},recent:[],adj:{},ask:true,later:false});
 let u=blank();
 const save=()=>db.set('user',JSON.parse(JSON.stringify(u))).then(ok=>{if(!ok)say('Your phone would not save that. Free up some space and try again.')});
 
@@ -202,12 +209,16 @@ const dec=i=>i.d?'d'+i.d.slice(0,3)+'0':null;
 const rated=()=>u.order.map(k=>u.ratings[k]).filter(Boolean);
 function learn(){
  const R=rated(),N=R.length;F=new Map();sig=new Map();
- const mean=N?R.reduce((a,r)=>a+BASE[r.stars],0)/N:0,centre=.35*mean*Math.min(1,N/10);
+
+ /* Your overall ranking leads (65%), the verdict you gave sets the direction (35%). The scale runs from your best verdict to your worst, so
+    the bottom of a list of films you like still counts as liked. A title's place within a genre adds a small nudge for that genre only. */
+ const line=(l,n)=>{const a=BASE[l[0].stars],b=BASE[l.at(-1).stars];return a-(a-b)*n/(l.length-1)};
+ const raw=R.map((r,n)=>N<4?BASE[r.stars]:.35*BASE[r.stars]+.65*line(R,n)),mean=N?raw.reduce((a,b)=>a+b,0)/N:0,centre=.35*mean*Math.min(1,N/10),inG={};
+ for(const r of R)for(const g of r.it.g)(inG[g]??=[]).push(r);
  R.forEach((r,pos)=>{
-  /* Stars set the direction, your ranking fine-tunes it, and anything you tapped as the reason counts three times. */
-  const w=r.w=BASE[r.stars]-centre+(N>4?.12*(1-2*pos/(N-1)):0),tag=new Set(r.tags||[]);
-  const add=(f,name)=>{let x=F.get(f);if(!x)F.set(f,x={s:0,n:0,name,best:null,bw:-9});x.s+=w*(tag.has(f)?3:tag.size?.6:1);x.n++;if(w>x.bw){x.bw=w;x.best=r}};
-  r.it.g.forEach(g=>add('g'+g,GN[g]));pairs(r.it.g).forEach(p=>add(p));if(dec(r.it))add(dec(r.it),dec(r.it).slice(1)+'s');add('l'+r.it.l);
+  const w=r.w=raw[pos]-centre,tag=new Set(r.tags||[]);
+  const add=(f,name,w=r.w)=>{let x=F.get(f);if(!x)F.set(f,x={s:0,n:0,name,best:null,bw:-9});x.s+=w*(tag.has(f)?3:tag.size?.6:1);x.n++;if(w>x.bw){x.bw=w;x.best=r}};
+  r.it.g.forEach(g=>add('g'+g,GN[g],inG[g].length<3?w:.85*w+.15*(line(inG[g],inG[g].indexOf(r))-centre)));pairs(r.it.g).forEach(p=>add(p));if(dec(r.it))add(dec(r.it),dec(r.it).slice(1)+'s');add('l'+r.it.l);
   [...(r.makers||[]),...(r.cast||[]).slice(0,5)].forEach(p=>add('p'+p.id,p.name));(r.kw||[]).forEach(k=>add('w'+k.id,k.name));
  });
  const bump=(k,v,why)=>{if(u.ratings[k])return;let s=sig.get(k);if(!s)sig.set(k,s={v:0,m:0});s.v+=v;if(v>s.m){s.m=v;s.why=why}};
@@ -224,12 +235,14 @@ const sure=()=>u.order.length>=3;
 const pct=i=>Math.round(clamp(100/(1+Math.exp(-(1.7*(i.x??score(i))+.1))),1,99));
 function why(i){
  const s=sig.get(i.k);
- if(s?.why&&s.m>.12){if(s.why.r)return`Close to ${s.why.r.it.n}, which you gave ${s.why.r.stars} stars`;
+ if(s?.why&&s.m>.12){if(s.why.r){const n=u.order.indexOf(s.why.r.k)+1;return`Close to ${s.why.r.it.n}, ${u.order.length>3?`number ${n} in your ranking`:'which you liked'}`}
   const x=F.get(s.why.f);if(x)return s.why.f[0]==='p'?`${x.name}, from ${x.best.it.n}`:`Shares “${x.name}” with ${x.best.it.n}`}
  const g=i.g.map(g=>[aff('g'+g),GN[g]]).sort((a,b)=>b[0]-a[0])[0];
  if(sure()&&g&&g[0]>.12)return`You rate ${g[1].toLowerCase()} highly`;
  return i.c?`${i.v.toFixed(1)} out of 10 from ${plural(i.c,'viewer')}`:'Not many people have rated this yet';
 }
+/* While you swipe, the learning waits for a pause so the cards never stutter. */
+let lt=0;const learnSoon=()=>{clearTimeout(lt);lt=setTimeout(()=>{lt=0;learn();enrich()},600)},learnNow=()=>{if(lt){clearTimeout(lt);lt=0;learn();enrich()}};
 /* Look up what else your favourite people and themes lead to, so matches go beyond genre. */
 let enriching=false;
 async function enrich(){
@@ -251,7 +264,9 @@ async function enrich(){
 }
 
 /* ---------- pieces ---------- */
-let tab='home',type='',hero=0,f={q:'',s:0,g:'',d:'',l:'',v:'',sort:'match',seen:true},you='rank',shown=60,extra=[],deck=[],undo=null;
+let tab='home',type='',hero=0,f={q:'',s:0,g:'',d:'',l:'',v:'',sort:'match',seen:true},you='rank',shown=60,extra=[],deck=[],undo=null,duel=null,rg='',placed='';
+const inRank=r=>(!type||r.k[0]===type)&&(!rg||r.it.g.includes(+rg)),toPlace=()=>rated().filter(r=>r.placed===false);
+const skipped=k=>{const t=u.skip[k];return t&&(t===1||Date.now()-t<90*864e5)}; // "haven't watched" comes round again after three months
 const fits=i=>!type||i.k[0]===type;
 const fresh=i=>!u.ratings[i.k]&&!u.hide[i.k]&&!i.g.some(g=>u.adj['g'+g]===-2);
 const logo=id=>{const s=u.services.find(s=>s.id===id);return s?.logo?`<img src="${IMG}w92${esc(s.logo)}" alt="${esc(s.name)}" width="22" height="22">`:''};
@@ -300,17 +315,19 @@ all(){
  </div><div id="res"></div>`;
 },
 rate(){
- const rec=u.recent.filter(i=>!u.ratings[i.k]).slice(0,12),i=deck[0];
- return`<h1>Rate</h1><p class="dim" style="margin-top:6px">${u.order.length?`${plural(u.order.length,'title')} rated so far. Every one sharpens your matches.`:'Start with things you’ve seen. Three is enough to begin.'}</p>
- <div style="margin-top:12px"><input type="search" id="rq" placeholder="Find something to rate" aria-label="Find something to rate" autocomplete="off" enterkeyhint="search"></div><div id="rres"></div>
- <div class="deck" id="deck">${i?`<button data-a="open" data-k="${i.k}" class="card" style="text-align:center" aria-label="Details for ${esc(i.n)}">${poster(i,'w500',false)}</button><h2 style="margin-top:12px">${esc(i.n)}</h2><p class="dim">${esc([year(i),i.k[0]==='m'?'Film':'Series'].filter(Boolean).join(' · '))}</p>${starBtns(i.k,0,'deckstar')}<div class="row" style="margin-top:6px"><button class="btn grow" data-a="deckno">Haven’t seen it</button><button class="btn grow" data-a="decklist">Want to see it</button></div>${undo?`<button class="link" data-a="undo" style="margin-top:4px">Undo ${esc(undo.n)}</button>`:''}`:'<p class="dim">Finding well-known titles…</p>'}</div>
+ const rec=u.recent.filter(i=>!u.ratings[i.k]).slice(0,12);
+ return`<div class="row"><h1>Rate</h1><span class="dim sm grow" id="tally" role="status" style="text-align:right"></span></div>
+ <div style="margin-top:10px">${types()}</div>
+ <div style="margin-top:8px"><input type="search" id="rq" placeholder="Find something to rate" aria-label="Find something to rate" autocomplete="off" enterkeyhint="search"></div><div id="rres"></div>
+ <div class="deck" id="deck"></div>
  ${rec.length?`<section><div class="top"><h2>You looked at these</h2></div><div class="strip">${rec.map(card).join('')}</div></section>`:''}`;
 },
 you(){
  const l=Object.values(u.list).filter(x=>!u.ratings[x.it.k]).sort((a,b)=>b.at-a.at);
  let o=`<h1>You</h1><div style="margin-top:12px">${seg('you',you,[['rank','Ranking'],['list','Watchlist'],['taste','Your taste']])}</div>`;
- if(you==='rank'){const R=rated().filter(r=>!type||r.it.k[0]===type);o+=`<div style="margin-top:10px">${types()}</div>`;
-  o+=R.length?`<ol class="rank">${R.map((r,n)=>`<li><span class="no">${n+1}</span>${poster(r.it,'w92',false)}<button data-a="rerate" data-k="${r.it.k}"><b>${esc(r.it.n)}</b><br>${mini(r.stars)} <span class="dim sm">${year(r.it)}</span></button><span class="mv"><button data-a="mv" data-k="${r.it.k}" data-n="-1" aria-label="Move ${esc(r.it.n)} up"${n?'':' disabled style="opacity:.25"'}>${ic('up')}</button><button data-a="mv" data-k="${r.it.k}" data-n="1" aria-label="Move ${esc(r.it.n)} down"${n<R.length-1?'':' disabled style="opacity:.25"'}>${ic('dn')}</button></span></li>`).join('')}</ol>`:`<p class="dim" style="margin:20px 0">Everything you rate is ranked here, best at the top.</p><button class="btn go" data-a="tab" data-v="rate">Rate something</button>`}
+ if(you==='rank'){const all=rated(),R=all.filter(inRank),tally={};for(const r of all)for(const g of r.it.g)tally[g]=(tally[g]||0)+1;const wait=toPlace().length;
+  o+=`<div style="margin-top:10px">${types()}</div>${all.length?`<div style="margin-top:8px"><select id="rg" aria-label="Ranking to show"><option value="">Overall ranking</option>${Object.entries(tally).filter(([g,n])=>n>1||g===rg).sort((a,b)=>b[1]-a[1]).map(([g,n])=>`<option value="${g}"${g===rg?' selected':''}>${GN[g]} ranking (${n})</option>`).join('')}</select></div>`:''}${wait?`<div class="scan"><p>${plural(wait,'title')} still ${wait===1?'needs':'need'} an exact place.</p><button class="btn go" data-a="placeall" style="margin-top:10px">Place ${wait===1?'it':'them'} now</button></div>`:''}`;
+  o+=R.length?`<ol class="rank">${R.map((r,n)=>`<li><span class="no">${n+1}</span>${poster(r.it,'w92',false)}<button data-a="rerate" data-k="${r.it.k}"><b>${esc(r.it.n)}</b><br>${mini(r.stars)} <span class="dim sm">${[rg||type?`${u.order.indexOf(r.k)+1} overall`:year(r.it),r.placed===false?'not placed yet':''].filter(Boolean).join(' · ')}</span></button><span class="mv"><button data-a="mv" data-k="${r.it.k}" data-n="-1" aria-label="Move ${esc(r.it.n)} up"${n?'':' disabled style="opacity:.25"'}>${ic('up')}</button><button data-a="mv" data-k="${r.it.k}" data-n="1" aria-label="Move ${esc(r.it.n)} down"${n<R.length-1?'':' disabled style="opacity:.25"'}>${ic('dn')}</button></span></li>`).join('')}</ol>`:`<p class="dim" style="margin:20px 0">Everything you rate is ranked here, best at the top.</p><button class="btn go" data-a="tab" data-v="rate">Rate something</button>`}
  if(you==='list')o+=l.length?`<div class="grid" style="margin-top:16px">${l.map(x=>card(get(x.it.k)||x.it)).join('')}</div>`:`<p class="dim" style="margin-top:20px">Save a film or series from its page and it waits here.</p>`;
  if(you==='taste'){
   const gs=Object.keys(GN).map(g=>['g'+g,GN[g],aff('g'+g)]).sort((a,b)=>b[2]-a[2]),chips=(c,min)=>[...F].filter(([k])=>k[0]===c&&aff(k)>min).sort((a,b)=>aff(b[0])-aff(a[0])).slice(0,12).map(([k,x])=>`<button class="chip" data-a="drop" data-v="${k}" aria-label="Stop using ${esc(x.name)}">${esc(x.name)} <span class="dim">×</span></button>`).join('');
@@ -337,18 +354,82 @@ function results(){
 const more=new IntersectionObserver(es=>{if(es.some(e=>e.isIntersecting)){shown+=60;results()}},{rootMargin:'900px'});
 const find=async q=>(await tm('/search/multi',{query:q,include_adult:'false'})).results.filter(r=>r.media_type==='movie'||r.media_type==='tv').map(r=>keep(norm(r,r.media_type)));
 function render(){
+ if(tab!=='rate')learnNow();
  if(!u.key||!u.services.length)return setup();
  const nav=$('#nav');nav.hidden=false;nav.innerHTML=[['home','For you'],['all','Everything'],['rate','Rate'],['you','You']].map(([k,l])=>`<button data-a="tab" data-v="${k}"${tab===k?' aria-current="page"':''}>${ic(k)}${l}</button>`).join('');
- $('#main').innerHTML=screens[tab]();drawScan();if(tab==='all')results();if(tab==='rate'&&deck.length<4)fillDeck();
+ $('#main').innerHTML=screens[tab]();drawScan();if(tab==='all')results();if(tab==='rate'){drawDeck();if(deck.length<8)fillDeck()}
 }
+/* ---------- one overall ranking, by questions ----------
+   A binary search: each answer halves what is left. Your verdict says where to start looking. If the new title beats (or loses to) everything
+   with that verdict, the search carries on into the rest of the list, so the final place is exact across everything you have rated. */
+function startPlace(k){
+ const list=u.order.filter(o=>o!==k&&u.ratings[o]),s=u.ratings[k].stars,at=f=>{const n=list.findIndex(f);return n<0?list.length:n};
+ if(!list.length){u.ratings[k].placed=true;save();return null}
+ return{k,list,lo:0,hi:list.length,a:at(o=>u.ratings[o].stars<=s),b:at(o=>u.ratings[o].stars<s),past:[]};
+}
+function probe(d){
+ const lo=Math.max(d.lo,d.a),hi=Math.min(d.hi,d.b);
+ if(lo<hi)return(lo+hi)>>1;                                  // inside your verdict's part of the list
+ if(d.hi===d.a||d.a===d.b&&d.lo<d.a&&d.hi>d.a)return d.a-1;  // is it better than the next one up?
+ if(d.lo===d.b)return d.b;                                   // or worse than the next one down?
+ return(d.lo+d.hi)>>1;
+}
+function answer(d,v){
+ if(v==='b'){const p=d.past.pop();if(p)[d.lo,d.hi]=p;return false}
+ const m=probe(d);d.past.push([d.lo,d.hi]);
+ if(v==='1')d.hi=m;else if(v==='0')d.lo=m+1;else d.lo=d.hi=m+1; // can't choose: goes right beside it
+ if(d.lo<d.hi)return false;
+ const l=d.list.filter(o=>u.ratings[o]),at=d.list.slice(0,d.lo).filter(o=>u.ratings[o]).length,r=u.ratings[d.k];l.splice(at,0,d.k);u.order=l;
+ /* stars follow the ranking, never the other way round */
+ const up=u.ratings[l[at-1]]?.stars??5,dn=u.ratings[l[at+1]]?.stars??1;r.stars=clamp(r.stars,dn,up);r.placed=true;save();return true;
+}
+const leftIn=d=>{const lo=Math.max(d.lo,d.a),hi=Math.min(d.hi,d.b),n=hi>lo?hi-lo+1:d.hi-d.lo+1;return Math.max(1,Math.ceil(Math.log2(n)))};
+const duelHtml=d=>{const i=get(d.k),v=get(d.list[probe(d)]),n=leftIn(d);return`<h2>Which do you prefer?</h2><p class="dim sm" style="margin-top:3px">Finding the exact place for ${esc(i.n)}. About ${plural(n,'question')} left.</p><div class="duel">${[[i,'1'],[v,'0']].map(([m,x])=>`<button class="card" data-a="duel" data-n="${x}">${poster(m,'w342',false)}<b>${esc(m.n)}</b><span class="m">${x==='0'?`Number ${u.order.filter(o=>o!==d.k).indexOf(m.k)+1} now`:'New'}</span></button>`).join('')}</div><div class="under-deck"><button class="link" data-a="duel" data-n="x">Can’t choose</button>${d.past.length?'<button class="link" data-a="duel" data-n="b">Back one</button>':''}<button class="link" data-a="duel" data-n="later">Rank it later</button></div>`};
+
+/* ---------- swipe deck ---------- */
+const VOTE={left:['Didn’t like',2],right:['Liked',4],up:['Loved',5],down:['Haven’t watched',0]};
+function drawDeck(){
+ const e=$('#deck');if(!e||e.hidden)return;const t=$('#tally');if(t)t.textContent=placed&&!duel?placed:u.order.length?`${num(u.order.length)} ranked`:'';
+ if(duel&&(!u.ratings[duel.k]))duel=null;
+ if(duel){e.innerHTML=duelHtml(duel);return}
+ deck=deck.filter(i=>!u.ratings[i.k]&&!u.hide[i.k]);const[i,j,l]=deck,face=(i,c)=>`<div class="swipe ${c}" ${c?'aria-hidden="true"':`id="top" data-k="${i.k}"`}>${poster(i,'w500',false)}<div class="cap"><h2>${esc(i.n)}</h2><p class="dim sm">${esc([year(i),i.k[0]==='m'?'Film':'Series'].filter(Boolean).join(' · '))}</p></div>${c?'':'<span class="stamp"></span>'}</div>`;
+ if(!i){e.innerHTML='<p class="dim" style="text-align:center;padding:60px 0">Finding well-known titles…</p>';return}
+ const w=toPlace().length;
+ e.innerHTML=`<div class="pile">${j?face(j,'under'):''}${face(i,'')}</div>
+ <div class="votes">${[['left','x',''],['down','unseen',''],['right','like','y'],['up','love','y']].map(([d,c,y])=>`<button data-a="vote" data-v="${d}" class="${y}"><i>${ic(c)}</i>${VOTE[d][0]}</button>`).join('')}</div>
+ ${u.order.length<5?'<p class="dim sm" style="text-align:center;margin-top:14px">Or swipe: right if you liked it, left if you didn’t, up if you loved it, down if you haven’t watched it.</p>':''}
+ <div class="under-deck">${undo?`<button class="link" data-a="undo">Undo ${esc(undo.n.length>18?undo.n.slice(0,17)+'…':undo.n)}</button>`:'<span></span>'}<button class="link" data-a="decklist">Add to watchlist</button></div>
+ <div style="margin-top:8px">${seg('later',u.later?'1':'0',[['0','Rank as I go'],['1','Rank later']])}</div>
+ ${w?`<button class="btn wide" data-a="placeall" style="margin-top:10px">Rank the ${w===1?'one':num(w)} waiting</button>`:''}`;
+ if(l?.p)new Image().src=IMG+'w500'+l.p;
+}
+function vote(dir,vx=0,vy=0){
+ const i=deck[0],c=$('#top');if(!i||!c||c.classList.contains('fly'))return;const n=VOTE[dir][1];
+ const go=()=>{
+  placed='';deck.shift();undo={n:i.n,i,was:u.list[i.k]};
+  if(n){setStars(i.k,n,true);if(!u.later)duel=startPlace(i.k)}else{u.skip[i.k]=Date.now();u.asked[i.k]=1;save()}
+  drawDeck();if(deck.length<8)fillDeck()};
+ if(matchMedia('(prefers-reduced-motion:reduce)').matches)return go();
+ const st=c.querySelector('.stamp');st.textContent=VOTE[dir][0];st.className='stamp'+(n>2?'':' no');st.style.opacity=1;c.classList.add('fly');
+ const x={left:-1,right:1}[dir]||0,y={up:-1,down:1}[dir]||0;c.style.transform=`translate(${x*innerWidth*.9+vx*.3}px,${y*innerHeight*.7+vy*.3}px) rotate(${x*18}deg)`;c.style.opacity=.2;setTimeout(go,190);
+}
+let drag=null;
+addEventListener('pointerdown',e=>{const c=e.target.closest('#top');if(!c||e.button||drag||c.classList.contains('fly'))return;drag={c,id:e.pointerId,x:e.clientX,y:e.clientY,t:Date.now()};c.setPointerCapture?.(e.pointerId)});
+const dirOf=(x,y)=>Math.abs(x)>Math.abs(y)?x>0?'right':'left':y>0?'down':'up';
+addEventListener('pointermove',e=>{if(!drag||e.pointerId!==drag.id)return;const x=e.clientX-drag.x,y=e.clientY-drag.y,far=Math.hypot(x,y),d=dirOf(x,y),s=drag.c.querySelector('.stamp');drag.c.style.transform=`translate(${x}px,${y}px) rotate(${x/18}deg)`;s.textContent=VOTE[d][0];s.className='stamp'+(VOTE[d][1]>2?'':' no');s.style.opacity=clamp((far-20)/70,0,1)});
+const drop=e=>{if(!drag||e.pointerId!==drag.id)return;const{c,x:x0,y:y0,t}=drag;drag=null;const x=e.clientX-x0,y=e.clientY-y0,far=Math.hypot(x,y),ms=Date.now()-t;
+ if(e.type==='pointerup'&&far<8&&ms<500)return openFilm(c.dataset.k);
+ if(e.type==='pointerup'&&(far>90||far>36&&far/ms>.5))return vote(dirOf(x,y),x,y);
+ c.style.transform='';c.querySelector('.stamp').style.opacity=0};
+addEventListener('pointerup',drop);addEventListener('pointercancel',drop);
 let filling=false;
 async function fillDeck(){
  if(filling)return;filling=true;
  try{const pg=1+Math.floor(Object.keys(u.skip).length/30)+Math.floor(Math.random()*8),q={sort_by:'vote_count.desc',include_adult:'false'};
   const r=(await Promise.all([tm('/discover/movie',{...q,page:pg}),tm('/discover/movie',{...q,page:pg+3,with_original_language:'en'}),tm('/discover/tv',{...q,page:1+Math.floor(pg/2)})])).flatMap((x,n)=>x.results.map(i=>keep(norm(i,n<2?'movie':'tv'))));
-  const have=new Set(deck.map(i=>i.k));for(const i of r.sort(()=>Math.random()-.5))if(!have.has(i.k)&&!u.ratings[i.k]&&!u.skip[i.k]&&!u.hide[i.k]&&fits(i)){have.add(i.k);deck.push(i)}
+  const have=new Set(deck.map(i=>i.k));for(const i of r.sort(()=>Math.random()-.5))if(!have.has(i.k)&&!u.ratings[i.k]&&!skipped(i.k)&&!u.hide[i.k]&&fits(i)){have.add(i.k);deck.push(i)}
  }catch(e){const d=$('#deck');if(d&&!deck.length)d.innerHTML=`<p class="err">${esc(e.message)}</p><button class="btn" data-a="tab" data-v="rate">Try again</button>`}
- filling=false;if(tab==='rate'&&!sheets.length&&!$('#rq')?.value&&deck.length)render();
+ filling=false;if(tab==='rate')drawDeck();
 }
 
 /* ---------- sheets (a film's page, rating, settings) ---------- */
@@ -367,7 +448,7 @@ addEventListener('popstate',()=>{
 });
 /* After looking at a title: one gentle, dismissable question, never repeated for the same title. */
 function prompt1(k,q){const i=get(k);if(!i||!u.ask||u.ratings[k]||u.asked[k]&&!q||!q&&u.list[k])return;
- $('#bar').innerHTML=`<div class="row"><b class="grow">${q||'Seen'} ${esc(i.n)}?</b><button class="no" data-a="asked" data-k="${k}">${q?'Not yet':'No'}</button></div>${starBtns(k,0)}`}
+ $('#bar').innerHTML=`<div class="row"><b class="grow">${q||'Seen'} ${esc(i.n)}?</b><button class="no" data-a="asked" data-k="${k}">Haven’t watched</button></div>${starBtns(k,0)}`}
 let sayT;const say=t=>{clearTimeout(sayT);$('#bar').innerHTML=`<p>${esc(t)}</p>`;sayT=setTimeout(()=>{if($('#bar').textContent===t)$('#bar').innerHTML=''},4500)};
 
 const LINK={8:t=>'https://www.netflix.com/search?q='+t,38:t=>'https://www.bbc.co.uk/iplayer/search?q='+t,350:t=>'https://tv.apple.com/search?term='+t};
@@ -396,14 +477,14 @@ function openFilm(k){
 }
 
 /* Rating, reasons, then ranking by head-to-head */
-function setStars(k,stars){
+function setStars(k,stars,quick){
  const i=get(k),old=u.ratings[k],{r,x,...it}=i;
- u.ratings[k]={...old,k,it:old?.it||JSON.parse(JSON.stringify(it)),stars,at:Date.now(),tags:old?.stars===stars||old&&(old.stars>3)===(stars>3)?old.tags||[]:[]};
+ u.ratings[k]={...old,k,it:old?.it||JSON.parse(JSON.stringify(it)),stars,placed:false,at:Date.now(),tags:old?.stars===stars||old&&(old.stars>3)===(stars>3)?old.tags||[]:[]};
  u.order=u.order.filter(x=>x!==k);const n=u.order.findIndex(o=>u.ratings[o].stars<=stars),at=n<0?u.order.length:n;
  /* until compared, a new rating sits in the middle of the ones with the same stars */
  const same=u.order.filter(o=>u.ratings[o].stars===stars).length;u.order.splice(at+Math.floor(same/2),0,k);
- delete u.list[k];delete u.pend[k];learn();save();
- return detail(k).then(d=>{const q=u.ratings[k];if(!q)return;Object.assign(q,{makers:d.makers,cast:d.stars,kw:d.kw,recs:d.recs});learn();save();enrich()}).catch(()=>{});
+ delete u.list[k];delete u.pend[k];delete u.skip[k];quick?learnSoon():learn();save();
+ return detail(k).then(d=>{const q=u.ratings[k];if(!q)return;Object.assign(q,{makers:d.makers,cast:d.stars,kw:d.kw,recs:d.recs});save();if(quick)learnSoon();else{learn();enrich()}}).catch(()=>{});
 }
 function openRate(k,stars){
  const i=get(k);if(!i)return;
@@ -411,16 +492,15 @@ function openRate(k,stars){
   const r=u.ratings[k];let o=`<div class="row" style="padding-top:calc(var(--t) + 20px);padding-right:54px;align-items:start"><div style="width:86px;flex:none">${poster(i,'w185',false)}</div><div><h1 style="font-size:32px">${esc(i.n)}</h1><p class="dim">${year(i)}</p>${starBtns(k,r?.stars||0,'setstar')}</div></div>`;
   if(r){
    const c=[...(r.makers||[]).map(p=>['p'+p.id,p.name]),...(r.cast||[]).slice(0,4).map(p=>['p'+p.id,p.name]),...r.it.g.map(g=>['g'+g,GN[g]]),...(r.kw||[]).slice(0,7).map(w=>['w'+w.id,w.name])];
-   if(this.duel){const v=get(this.duel.list[this.duel.mid]);o+=`<section><h2>Which do you prefer?</h2><div class="duel">${[[i,'1'],[v,'0']].map(([m,n])=>`<button class="card" data-a="duel" data-n="${n}">${poster(m,'w342',false)}<b>${esc(m.n)}</b></button>`).join('')}</div><button class="link" data-a="duel" data-n="x">Too close to call</button></section>`}
-   else o+=`<p style="margin-top:20px">Number <b>${u.order.indexOf(k)+1}</b> of ${u.order.length} in your ranking.</p>`;
+   if(this.duel)o+=`<section>${duelHtml(this.duel)}</section>`;
+   else o+=`<div class="row wrap" style="margin-top:20px"><p class="grow">${r.placed===false?'Not placed in your ranking yet.':`Number <b>${u.order.indexOf(k)+1}</b> of ${u.order.length} in your ranking.`}</p>${u.order.length>1?`<button class="btn" data-a="again">${r.placed===false?'Find its place':'Place it again'}</button>`:''}</div>`;
    o+=`<section><h2>${r.stars>=3?'What did it for you?':'What put you off?'}</h2><p class="dim sm" style="margin:4px 0 10px">Optional. Anything you tap counts for more in your matches.</p><div class="chips">${[...new Map(c).entries()].map(([v,l])=>`<button class="chip" data-a="tag" data-k="${k}" data-v="${v}" aria-pressed="${(r.tags||[]).includes(v)}">${esc(l)}</button>`).join('')}</div></section>
    <div class="row wrap" style="margin-top:26px"><button class="btn go grow" data-a="close">Done</button><button class="btn grow" data-a="unrate" data-k="${k}">Remove rating</button></div>`}
-  else o+=`<p class="dim" style="margin-top:20px">Tap a star to rate it.</p>`;
+  else o+=`<p class="dim" style="margin:20px 0 14px">Tap a star to rate it.</p><button class="btn wide" data-a="unseen" data-k="${k}">Haven’t watched it yet</button>`;
   this.el.innerHTML=wrap(o)},
- pick(n){const p=setStars(k,n);const list=u.order.filter(o=>o!==k&&u.ratings[o].stars===n);this.duel=list.length?{list,lo:0,hi:list.length,mid:list.length>>1}:null;this.draw();p.then(()=>{if(sheets.at(-1)===this)this.draw()})},
- choose(n){const d=this.duel;if(n==='1')d.hi=d.mid;else if(n==='0')d.lo=d.mid+1;else d.lo=d.hi=d.mid;
-  u.order=u.order.filter(o=>o!==k);const at=d.lo<d.list.length?u.order.indexOf(d.list[d.lo]):u.order.indexOf(d.list.at(-1))+1;u.order.splice(at,0,k);
-  if(d.lo>=d.hi)this.duel=null;else d.mid=(d.lo+d.hi)>>1;learn();save();this.draw()}});
+ pick(n){const p=setStars(k,n);this.duel=startPlace(k);this.draw();p.then(()=>{if(sheets.at(-1)===this)this.draw()})},
+ again(){this.duel=startPlace(k);this.draw();this.el.scrollTop=0},
+ choose(n){if(n==='later'){this.duel=null;return this.draw()}if(answer(this.duel,n)){this.duel=null;learn();enrich()}this.draw()}});
  if(stars)sheets.at(-1).pick(stars);
 }
 
@@ -470,25 +550,28 @@ function restore(){
 }
 
 /* ---------- taps ---------- */
-const top=()=>sheets.at(-1);
+const top=()=>sheets.at(-1);let placing=false;const nextPlace=()=>{const r=toPlace()[0];duel=r?startPlace(r.k):null;if(!duel)placing=false};
 const act={
  tab(v){tab=v.v;shown=60;if(v.v!=='all')f.q='';$('#bar').innerHTML='';render();scrollTo(0,0)},
- type(v){type=v.v;shown=60;hero=0;deck=deck.filter(fits);render()},hero(){hero++;render()},set:openSettings,
+ type(v){type=v.v;shown=60;hero=0;deck=deck.filter(fits);if(!placing)duel=null;render()},hero(){hero++;render()},set:openSettings,
  open:v=>openFilm(v.k),close:closeSheet,retry:()=>top().load(),
  svc(v){f={...f,s:+v.v,q:'',sort:'match'};act.tab({v:'all'})},buried(){f={...f,s:0,q:'',sort:'buried'};act.tab({v:'all'})},
  fs(v){f.s=+v.v;shown=60;const y=scrollY,x=document.querySelector('main .strip').scrollLeft;render();document.querySelector('main .strip').scrollLeft=x;scrollTo(0,y)},seen(){f.seen=!f.seen;results()},
- star(v){$('#bar').innerHTML='';openRate(v.k,+v.n)},setstar:v=>top().pick(+v.n),duel:v=>top().choose(v.n),rerate:v=>openRate(v.k),
- asked(v){u.asked[v.k]=1;delete u.pend[v.k];save();$('#bar').innerHTML=''},
+ star(v){$('#bar').innerHTML='';openRate(v.k,+v.n)},setstar:v=>top().pick(+v.n),duel(v){if(top())return top().choose(v.n);
+  if(v.n==='later')duel=null;else if(answer(duel,v.n)){const r=u.ratings[duel.k];placed=`${r.it.n} is number ${u.order.indexOf(r.k)+1} of ${u.order.length}`;duel=null;learnSoon();if(placing)nextPlace()}else if(!duel)return;
+  else if(v.n!=='b'&&duel.lo>=duel.hi)duel=null;if(v.n==='later')placing=false;drawDeck()},
+ again:()=>top().again(),vote:v=>vote(v.v),later(v){u.later=v.v==='1';save();drawDeck()},placeall(){placing=true;act.tab({v:'rate'});nextPlace();drawDeck()},
+ unseen(v){u.skip[v.k]=Date.now();u.asked[v.k]=1;delete u.pend[v.k];save();closeSheet()},rerate:v=>openRate(v.k),
+ asked(v){u.asked[v.k]=1;u.skip[v.k]=Date.now();delete u.pend[v.k];save();$('#bar').innerHTML=''},
  tag(v){const r=u.ratings[v.k],t=new Set(r.tags||[]);t.has(v.v)?t.delete(v.v):t.add(v.v);r.tags=[...t];learn();save();enrich();const y=top().el.scrollTop;top().draw();top().el.scrollTop=y},
  unrate(v){delete u.ratings[v.k];u.order=u.order.filter(k=>k!==v.k);learn();save();closeSheet()},
  list(v){if(u.list[v.k])delete u.list[v.k];else{const{r,x,...it}=get(v.k);u.list[v.k]={it,at:Date.now()}}save();top().draw()},
  hide(v){if(u.hide[v.k]){delete u.hide[v.k];save();top().draw()}else{u.hide[v.k]=1;delete u.list[v.k];u.asked[v.k]=1;save();closeSheet()}},
  watch(v){u.pend[v.k]=Date.now();save()},
- deckstar(v){const i=deck.shift();undo={n:i.n,i,rated:1};setStars(v.k,+v.n);render()},deckno(){const i=deck.shift();u.skip[i.k]=1;undo={n:i.n,i};save();render()},
- decklist(){const i=deck.shift(),{r,x,...it}=i;u.list[i.k]={it,at:Date.now()};u.skip[i.k]=1;undo={n:i.n,i};save();render()},
- undo(){const{i}=undo;delete u.ratings[i.k];delete u.skip[i.k];delete u.list[i.k];u.order=u.order.filter(k=>k!==i.k);deck.unshift(i);undo=null;learn();save();render()},
+ decklist(){const i=deck.shift(),{r,x,...it}=i;undo={n:i.n,i,was:u.list[i.k]};u.list[i.k]={it,at:Date.now()};u.skip[i.k]=Date.now();save();drawDeck()},
+ undo(){const{i,was}=undo;delete u.ratings[i.k];delete u.skip[i.k];delete u.asked[i.k];if(was)u.list[i.k]=was;else delete u.list[i.k];u.order=u.order.filter(k=>k!==i.k);deck=[i,...deck.filter(x=>x.k!==i.k)];undo=null;duel=null;placed='';learnSoon();save();drawDeck()},
  you(v){you=v.v;render()},
- mv(v){const vis=u.order.filter(k=>!type||k[0]===type),n=vis.indexOf(v.k),o=vis[n+ +v.n];if(!o)return;const a=u.ratings[v.k],b=u.ratings[o];u.order=u.order.filter(k=>k!==v.k);u.order.splice(u.order.indexOf(o)+(+v.n>0?1:0),0,v.k);
+ mv(v){const vis=rated().filter(inRank).map(r=>r.k),n=vis.indexOf(v.k),o=vis[n+ +v.n];if(!o)return;const a=u.ratings[v.k],b=u.ratings[o];u.order=u.order.filter(k=>k!==v.k);u.order.splice(u.order.indexOf(o)+(+v.n>0?1:0),0,v.k);
   if(a.stars!==b.stars){a.stars=b.stars;/* keep stars and order in step */say(`${a.it.n} is now ${plural(a.stars,'star')}.`)}learn();save();const y=scrollY;render();scrollTo(0,y);document.querySelector(`.mv [data-k="${v.k}"][data-n="${v.n}"]`)?.focus({preventScroll:true})},
  adj(v){const n=clamp((u.adj[v.v]||0)+ +v.n,-2,1);if(n)u.adj[v.v]=n;else delete u.adj[v.v];learn();save();const y=scrollY;render();scrollTo(0,y)},
  drop(v){u.adj[v.v]=-Math.max(1,Math.ceil(aff(v.v)/.6));learn();save();const y=scrollY;render();scrollTo(0,y)},
@@ -503,12 +586,12 @@ addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(b&&act[b.da
 let qt;
 addEventListener('input',e=>{const t=e.target;
  if(t.id==='q'){f.q=t.value;shown=60;clearTimeout(qt);qt=setTimeout(async()=>{results();const q=f.q.trim();if(q.length<2){extra=[];return}try{const r=await find(q);if(f.q.trim()===q){extra=r;results()}}catch{}},250)}
- if(t.id==='rq'){clearTimeout(qt);qt=setTimeout(async()=>{const q=t.value.trim(),o=$('#rres');$('#deck').hidden=q.length>1;if(q.length<2)return o.innerHTML='';try{const r=await find(q);if($('#rq')?.value.trim()===q)o.innerHTML=r.length?`<div class="grid" style="margin-top:14px">${r.map(i=>card(i).replace('data-a="open"','data-a="rerate"')).join('')}</div>`:'<p class="dim" style="margin-top:14px">No matches. Check the spelling.</p>'}catch(x){o.innerHTML=`<p class="err">${esc(x.message)}</p>`}},300)}
+ if(t.id==='rq'){clearTimeout(qt);qt=setTimeout(async()=>{const q=t.value.trim(),o=$('#rres');$('#deck').hidden=q.length>1;if(q.length<2){drawDeck();return o.innerHTML=''}try{const r=await find(q);if($('#rq')?.value.trim()===q)o.innerHTML=r.length?`<div class="grid" style="margin-top:14px">${r.map(i=>card(i).replace('data-a="open"','data-a="rerate"')).join('')}</div>`:'<p class="dim" style="margin-top:14px">No matches. Check the spelling.</p>'}catch(x){o.innerHTML=`<p class="err">${esc(x.message)}</p>`}},300)}
  if(t.id==='pq'){pq=t.value;$('#svcs').innerHTML=services()}
 });
-addEventListener('change',e=>{const t=e.target;if(t.dataset.f){f[t.dataset.f]=t.value;shown=60;results()}if(t.id==='region'){u.region=t.value;u.services=[];details.clear();save();loadProvs()}});
+addEventListener('change',e=>{const t=e.target;if(t.dataset.f){f[t.dataset.f]=t.value;shown=60;results()}if(t.id==='rg'){rg=t.value;render()}if(t.id==='region'){u.region=t.value;u.services=[];details.clear();save();loadProvs()}});
 addEventListener('error',e=>{const m=e.target;if(m.tagName!=='IMG')return;if(m.dataset.n){const x=document.createElement('span');x.className='alt';x.textContent=m.dataset.n;m.replaceWith(x)}else m.style.visibility='hidden'},true);
-addEventListener('keydown',e=>{if(e.key==='Escape'&&sheets.length)closeSheet();if(e.key==='Enter'&&e.target.id==='key')document.querySelector('[data-a=key]').click()});
+addEventListener('keydown',e=>{if(e.key==='Escape'&&sheets.length)closeSheet();const w={ArrowLeft:'left',ArrowRight:'right',ArrowUp:'up',ArrowDown:'down'}[e.key];if(w&&tab==='rate'&&!sheets.length&&!duel&&!e.target.matches('input,select')){e.preventDefault();vote(w)}if(e.key==='Enter'&&e.target.id==='key')document.querySelector('[data-a=key]').click()});
 /* Went off to watch something from here? Ask about it next time, at least an hour later. */
 const welcome=()=>{const p=Object.entries(u.pend).filter(([k,t])=>Date.now()-t>36e5&&get(k)).sort((a,b)=>b[1]-a[1])[0];if(p&&!sheets.length&&!$('#bar').innerHTML)prompt1(p[0],'Did you watch')};
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)welcome()});
