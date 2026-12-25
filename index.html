@@ -207,18 +207,22 @@ const aff=f=>{const x=F.get(f);return(x?x.s/(x.n+K[f[0]]):0)+(u.adj[f]||0)*.6};
 const pairs=g=>{const o=[];const s=[...g].sort((a,b)=>a-b);for(let i=0;i<s.length;i++)for(let j=i+1;j<s.length;j++)o.push('x'+s[i]+'-'+s[j]);return o};
 const dec=i=>i.d?'d'+i.d.slice(0,3)+'0':null;
 const rated=()=>u.order.map(k=>u.ratings[k]).filter(Boolean);
+/* Films and series are two separate rankings. */
+const mates=k=>u.order.filter(o=>o[0]===k[0]&&u.ratings[o]),rankOf=k=>mates(k).indexOf(k)+1,sort2=k=>k[0]==='m'?'film':'series';
+const setMates=(k,l)=>{const rest=u.order.filter(o=>o[0]!==k[0]);u.order=k[0]==='m'?[...l,...rest]:[...rest,...l]};
 function learn(){
  const R=rated(),N=R.length;F=new Map();sig=new Map();
 
  /* Your overall ranking leads (65%), the verdict you gave sets the direction (35%). The scale runs from your best verdict to your worst, so
     the bottom of a list of films you like still counts as liked. A title's place within a genre adds a small nudge for that genre only. */
  const line=(l,n)=>{const a=BASE[l[0].stars],b=BASE[l.at(-1).stars];return a-(a-b)*n/(l.length-1)};
- const raw=R.map((r,n)=>N<4?BASE[r.stars]:.35*BASE[r.stars]+.65*line(R,n)),mean=N?raw.reduce((a,b)=>a+b,0)/N:0,centre=.35*mean*Math.min(1,N/10),inG={};
- for(const r of R)for(const g of r.it.g)(inG[g]??=[]).push(r);
- R.forEach((r,pos)=>{
-  const w=r.w=raw[pos]-centre,tag=new Set(r.tags||[]);
+ const raw=new Map();for(const t of['m','t']){const L=R.filter(r=>r.k[0]===t);L.forEach((r,n)=>raw.set(r,L.length<4?BASE[r.stars]:.35*BASE[r.stars]+.65*line(L,n)))}
+ const mean=N?[...raw.values()].reduce((a,b)=>a+b,0)/N:0,centre=.35*mean*Math.min(1,N/10),inG={};
+ for(const r of R)for(const g of r.it.g)(inG[r.k[0]+g]??=[]).push(r);
+ R.forEach(r=>{
+  const w=r.w=raw.get(r)-centre,tag=new Set(r.tags||[]);
   const add=(f,name,w=r.w)=>{let x=F.get(f);if(!x)F.set(f,x={s:0,n:0,name,best:null,bw:-9});x.s+=w*(tag.has(f)?3:tag.size?.6:1);x.n++;if(w>x.bw){x.bw=w;x.best=r}};
-  r.it.g.forEach(g=>add('g'+g,GN[g],inG[g].length<3?w:.85*w+.15*(line(inG[g],inG[g].indexOf(r))-centre)));pairs(r.it.g).forEach(p=>add(p));if(dec(r.it))add(dec(r.it),dec(r.it).slice(1)+'s');add('l'+r.it.l);
+  r.it.g.forEach(g=>add('g'+g,GN[g],inG[r.k[0]+g].length<3?w:.85*w+.15*(line(inG[r.k[0]+g],inG[r.k[0]+g].indexOf(r))-centre)));pairs(r.it.g).forEach(p=>add(p));if(dec(r.it))add(dec(r.it),dec(r.it).slice(1)+'s');add('l'+r.it.l);
   [...(r.makers||[]),...(r.cast||[]).slice(0,5)].forEach(p=>add('p'+p.id,p.name));(r.kw||[]).forEach(k=>add('w'+k.id,k.name));
  });
  const bump=(k,v,why)=>{if(u.ratings[k])return;let s=sig.get(k);if(!s)sig.set(k,s={v:0,m:0});s.v+=v;if(v>s.m){s.m=v;s.why=why}};
@@ -235,7 +239,7 @@ const sure=()=>u.order.length>=3;
 const pct=i=>Math.round(clamp(100/(1+Math.exp(-(1.7*(i.x??score(i))+.1))),1,99));
 function why(i){
  const s=sig.get(i.k);
- if(s?.why&&s.m>.12){if(s.why.r){const n=u.order.indexOf(s.why.r.k)+1;return`Close to ${s.why.r.it.n}, ${u.order.length>3?`number ${n} in your ranking`:'which you liked'}`}
+ if(s?.why&&s.m>.12){if(s.why.r){const k=s.why.r.k;return`Close to ${s.why.r.it.n}, ${mates(k).length>3?`number ${rankOf(k)} in your ${sort2(k)} ranking`:'which you liked'}`}
   const x=F.get(s.why.f);if(x)return s.why.f[0]==='p'?`${x.name}, from ${x.best.it.n}`:`Shares “${x.name}” with ${x.best.it.n}`}
  const g=i.g.map(g=>[aff('g'+g),GN[g]]).sort((a,b)=>b[0]-a[0])[0];
  if(sure()&&g&&g[0]>.12)return`You rate ${g[1].toLowerCase()} highly`;
@@ -264,8 +268,8 @@ async function enrich(){
 }
 
 /* ---------- pieces ---------- */
-let tab='home',type='',hero=0,f={q:'',s:0,g:'',d:'',l:'',v:'',sort:'match',seen:true},you='rank',shown=60,extra=[],deck=[],undo=null,duel=null,rg='',placed='';
-const inRank=r=>(!type||r.k[0]===type)&&(!rg||r.it.g.includes(+rg)),toPlace=()=>rated().filter(r=>r.placed===false);
+let tab='home',type='',hero=0,f={q:'',s:0,g:'',d:'',l:'',v:'',sort:'match',seen:true},you='rank',shown=60,extra=[],deck=[],undo=null,duel=null,rg='',placed='',rt='m';
+const inRank=r=>r.k[0]===rt&&(!rg||r.it.g.includes(+rg)),toPlace=()=>rated().filter(r=>r.placed===false);
 const skipped=k=>{const t=u.skip[k];return t&&(t===1||Date.now()-t<90*864e5)}; // "haven't watched" comes round again after three months
 const fits=i=>!type||i.k[0]===type;
 const fresh=i=>!u.ratings[i.k]&&!u.hide[i.k]&&!i.g.some(g=>u.adj['g'+g]===-2);
@@ -325,9 +329,9 @@ rate(){
 you(){
  const l=Object.values(u.list).filter(x=>!u.ratings[x.it.k]).sort((a,b)=>b.at-a.at);
  let o=`<h1>You</h1><div style="margin-top:12px">${seg('you',you,[['rank','Ranking'],['list','Watchlist'],['taste','Your taste']])}</div>`;
- if(you==='rank'){const all=rated(),R=all.filter(inRank),tally={};for(const r of all)for(const g of r.it.g)tally[g]=(tally[g]||0)+1;const wait=toPlace().length;
-  o+=`<div style="margin-top:10px">${types()}</div>${all.length?`<div style="margin-top:8px"><select id="rg" aria-label="Ranking to show"><option value="">Overall ranking</option>${Object.entries(tally).filter(([g,n])=>n>1||g===rg).sort((a,b)=>b[1]-a[1]).map(([g,n])=>`<option value="${g}"${g===rg?' selected':''}>${GN[g]} ranking (${n})</option>`).join('')}</select></div>`:''}${wait?`<div class="scan"><p>${plural(wait,'title')} still ${wait===1?'needs':'need'} an exact place.</p><button class="btn go" data-a="placeall" style="margin-top:10px">Place ${wait===1?'it':'them'} now</button></div>`:''}`;
-  o+=R.length?`<ol class="rank">${R.map((r,n)=>`<li><span class="no">${n+1}</span>${poster(r.it,'w92',false)}<button data-a="rerate" data-k="${r.it.k}"><b>${esc(r.it.n)}</b><br>${mini(r.stars)} <span class="dim sm">${[rg||type?`${u.order.indexOf(r.k)+1} overall`:year(r.it),r.placed===false?'not placed yet':''].filter(Boolean).join(' · ')}</span></button><span class="mv"><button data-a="mv" data-k="${r.it.k}" data-n="-1" aria-label="Move ${esc(r.it.n)} up"${n?'':' disabled style="opacity:.25"'}>${ic('up')}</button><button data-a="mv" data-k="${r.it.k}" data-n="1" aria-label="Move ${esc(r.it.n)} down"${n<R.length-1?'':' disabled style="opacity:.25"'}>${ic('dn')}</button></span></li>`).join('')}</ol>`:`<p class="dim" style="margin:20px 0">Everything you rate is ranked here, best at the top.</p><button class="btn go" data-a="tab" data-v="rate">Rate something</button>`}
+ if(you==='rank'){const all=rated(),R=all.filter(inRank),tally={};for(const r of all)if(r.k[0]===rt)for(const g of r.it.g)tally[g]=(tally[g]||0)+1;const wait=toPlace().length;
+  o+=`<div style="margin-top:10px">${seg('rt',rt,[['m','Films'],['t','Series']])}</div>${Object.keys(tally).length?`<div style="margin-top:8px"><select id="rg" aria-label="Ranking to show"><option value="">Overall ${rt==='m'?'film':'series'} ranking</option>${Object.entries(tally).filter(([g,n])=>n>1||g===rg).sort((a,b)=>b[1]-a[1]).map(([g,n])=>`<option value="${g}"${g===rg?' selected':''}>${GN[g]} ranking (${n})</option>`).join('')}</select></div>`:''}${wait?`<div class="scan"><p>${plural(wait,'title')} still ${wait===1?'needs':'need'} an exact place.</p><button class="btn go" data-a="placeall" style="margin-top:10px">Place ${wait===1?'it':'them'} now</button></div>`:''}`;
+  o+=R.length?`<ol class="rank">${R.map((r,n)=>`<li><span class="no">${n+1}</span>${poster(r.it,'w92',false)}<button data-a="rerate" data-k="${r.it.k}"><b>${esc(r.it.n)}</b><br>${mini(r.stars)} <span class="dim sm">${[rg?`${rankOf(r.k)} overall`:year(r.it),r.placed===false?'not placed yet':''].filter(Boolean).join(' · ')}</span></button><span class="mv"><button data-a="mv" data-k="${r.it.k}" data-n="-1" aria-label="Move ${esc(r.it.n)} up"${n?'':' disabled style="opacity:.25"'}>${ic('up')}</button><button data-a="mv" data-k="${r.it.k}" data-n="1" aria-label="Move ${esc(r.it.n)} down"${n<R.length-1?'':' disabled style="opacity:.25"'}>${ic('dn')}</button></span></li>`).join('')}</ol>`:`<p class="dim" style="margin:20px 0">${rt==='m'?'Films':'Series'} you rate are ranked here, best at the top.</p><button class="btn go" data-a="tab" data-v="rate">Rate something</button>`}
  if(you==='list')o+=l.length?`<div class="grid" style="margin-top:16px">${l.map(x=>card(get(x.it.k)||x.it)).join('')}</div>`:`<p class="dim" style="margin-top:20px">Save a film or series from its page and it waits here.</p>`;
  if(you==='taste'){
   const gs=Object.keys(GN).map(g=>['g'+g,GN[g],aff('g'+g)]).sort((a,b)=>b[2]-a[2]),chips=(c,min)=>[...F].filter(([k])=>k[0]===c&&aff(k)>min).sort((a,b)=>aff(b[0])-aff(a[0])).slice(0,12).map(([k,x])=>`<button class="chip" data-a="drop" data-v="${k}" aria-label="Stop using ${esc(x.name)}">${esc(x.name)} <span class="dim">×</span></button>`).join('');
@@ -361,9 +365,9 @@ function render(){
 }
 /* ---------- one overall ranking, by questions ----------
    A binary search: each answer halves what is left. Your verdict says where to start looking. If the new title beats (or loses to) everything
-   with that verdict, the search carries on into the rest of the list, so the final place is exact across everything you have rated. */
+   with that verdict, the search carries on into the rest of the list, so the final place is exact across every film, or every series, you have rated. */
 function startPlace(k){
- const list=u.order.filter(o=>o!==k&&u.ratings[o]),s=u.ratings[k].stars,at=f=>{const n=list.findIndex(f);return n<0?list.length:n};
+ const list=mates(k).filter(o=>o!==k),s=u.ratings[k].stars,at=f=>{const n=list.findIndex(f);return n<0?list.length:n};
  if(!list.length){u.ratings[k].placed=true;save();return null}
  return{k,list,lo:0,hi:list.length,a:at(o=>u.ratings[o].stars<=s),b:at(o=>u.ratings[o].stars<s),past:[]};
 }
@@ -379,17 +383,17 @@ function answer(d,v){
  const m=probe(d);d.past.push([d.lo,d.hi]);
  if(v==='1')d.hi=m;else if(v==='0')d.lo=m+1;else d.lo=d.hi=m+1; // can't choose: goes right beside it
  if(d.lo<d.hi)return false;
- const l=d.list.filter(o=>u.ratings[o]),at=d.list.slice(0,d.lo).filter(o=>u.ratings[o]).length,r=u.ratings[d.k];l.splice(at,0,d.k);u.order=l;
+ const l=d.list.filter(o=>u.ratings[o]),at=d.list.slice(0,d.lo).filter(o=>u.ratings[o]).length,r=u.ratings[d.k];l.splice(at,0,d.k);setMates(d.k,l);
  /* stars follow the ranking, never the other way round */
  const up=u.ratings[l[at-1]]?.stars??5,dn=u.ratings[l[at+1]]?.stars??1;r.stars=clamp(r.stars,dn,up);r.placed=true;save();return true;
 }
 const leftIn=d=>{const lo=Math.max(d.lo,d.a),hi=Math.min(d.hi,d.b),n=hi>lo?hi-lo+1:d.hi-d.lo+1;return Math.max(1,Math.ceil(Math.log2(n)))};
-const duelHtml=d=>{const i=get(d.k),v=get(d.list[probe(d)]),n=leftIn(d);return`<h2>Which do you prefer?</h2><p class="dim sm" style="margin-top:3px">Finding the exact place for ${esc(i.n)}. About ${plural(n,'question')} left.</p><div class="duel">${[[i,'1'],[v,'0']].map(([m,x])=>`<button class="card" data-a="duel" data-n="${x}">${poster(m,'w342',false)}<b>${esc(m.n)}</b><span class="m">${x==='0'?`Number ${u.order.filter(o=>o!==d.k).indexOf(m.k)+1} now`:'New'}</span></button>`).join('')}</div><div class="under-deck"><button class="link" data-a="duel" data-n="x">Can’t choose</button>${d.past.length?'<button class="link" data-a="duel" data-n="b">Back one</button>':''}<button class="link" data-a="duel" data-n="later">Rank it later</button></div>`};
+const duelHtml=d=>{const i=get(d.k),v=get(d.list[probe(d)]),n=leftIn(d);return`<h2>Which do you prefer?</h2><p class="dim sm" style="margin-top:3px">Finding the exact place for ${esc(i.n)}. About ${plural(n,'question')} left.</p><div class="duel">${[[i,'1'],[v,'0']].map(([m,x])=>`<button class="card" data-a="duel" data-n="${x}">${poster(m,'w342',false)}<b>${esc(m.n)}</b><span class="m">${x==='0'?`Number ${d.list.indexOf(m.k)+1} now`:'New'}</span></button>`).join('')}</div><div class="under-deck"><button class="link" data-a="duel" data-n="x">Can’t choose</button>${d.past.length?'<button class="link" data-a="duel" data-n="b">Back one</button>':''}<button class="link" data-a="duel" data-n="later">Rank it later</button></div>`};
 
 /* ---------- swipe deck ---------- */
 const VOTE={left:['Didn’t like',2],right:['Liked',4],up:['Loved',5],down:['Haven’t watched',0]};
 function drawDeck(){
- const e=$('#deck');if(!e||e.hidden)return;const t=$('#tally');if(t)t.textContent=placed&&!duel?placed:u.order.length?`${num(u.order.length)} ranked`:'';
+ const e=$('#deck');if(!e||e.hidden)return;const t=$('#tally');if(t)t.textContent=placed&&!duel?placed:['m','t'].map(t=>[mates(t).length,t]).filter(x=>x[0]).map(([n,t])=>plural(n,sort2(t))).join(', ');
  if(duel&&(!u.ratings[duel.k]))duel=null;
  if(duel){e.innerHTML=duelHtml(duel);return}
  deck=deck.filter(i=>!u.ratings[i.k]&&!u.hide[i.k]);const[i,j,l]=deck,face=(i,c)=>`<div class="swipe ${c}" ${c?'aria-hidden="true"':`id="top" data-k="${i.k}"`}>${poster(i,'w500',false)}<div class="cap"><h2>${esc(i.n)}</h2><p class="dim sm">${esc([year(i),i.k[0]==='m'?'Film':'Series'].filter(Boolean).join(' · '))}</p></div>${c?'':'<span class="stamp"></span>'}</div>`;
@@ -480,9 +484,9 @@ function openFilm(k){
 function setStars(k,stars,quick){
  const i=get(k),old=u.ratings[k],{r,x,...it}=i;
  u.ratings[k]={...old,k,it:old?.it||JSON.parse(JSON.stringify(it)),stars,placed:false,at:Date.now(),tags:old?.stars===stars||old&&(old.stars>3)===(stars>3)?old.tags||[]:[]};
- u.order=u.order.filter(x=>x!==k);const n=u.order.findIndex(o=>u.ratings[o].stars<=stars),at=n<0?u.order.length:n;
+ const L=mates(k).filter(x=>x!==k),n=L.findIndex(o=>u.ratings[o].stars<=stars),at=n<0?L.length:n;
  /* until compared, a new rating sits in the middle of the ones with the same stars */
- const same=u.order.filter(o=>u.ratings[o].stars===stars).length;u.order.splice(at+Math.floor(same/2),0,k);
+ const same=L.filter(o=>u.ratings[o].stars===stars).length;L.splice(at+Math.floor(same/2),0,k);setMates(k,L);
  delete u.list[k];delete u.pend[k];delete u.skip[k];quick?learnSoon():learn();save();
  return detail(k).then(d=>{const q=u.ratings[k];if(!q)return;Object.assign(q,{makers:d.makers,cast:d.stars,kw:d.kw,recs:d.recs});save();if(quick)learnSoon();else{learn();enrich()}}).catch(()=>{});
 }
@@ -493,7 +497,7 @@ function openRate(k,stars){
   if(r){
    const c=[...(r.makers||[]).map(p=>['p'+p.id,p.name]),...(r.cast||[]).slice(0,4).map(p=>['p'+p.id,p.name]),...r.it.g.map(g=>['g'+g,GN[g]]),...(r.kw||[]).slice(0,7).map(w=>['w'+w.id,w.name])];
    if(this.duel)o+=`<section>${duelHtml(this.duel)}</section>`;
-   else o+=`<div class="row wrap" style="margin-top:20px"><p class="grow">${r.placed===false?'Not placed in your ranking yet.':`Number <b>${u.order.indexOf(k)+1}</b> of ${u.order.length} in your ranking.`}</p>${u.order.length>1?`<button class="btn" data-a="again">${r.placed===false?'Find its place':'Place it again'}</button>`:''}</div>`;
+   else o+=`<div class="row wrap" style="margin-top:20px"><p class="grow">${r.placed===false?'Not placed in your ranking yet.':`Number <b>${rankOf(k)}</b> of ${mates(k).length} in your ${sort2(k)} ranking.`}</p>${mates(k).length>1?`<button class="btn" data-a="again">${r.placed===false?'Find its place':'Place it again'}</button>`:''}</div>`;
    o+=`<section><h2>${r.stars>=3?'What did it for you?':'What put you off?'}</h2><p class="dim sm" style="margin:4px 0 10px">Optional. Anything you tap counts for more in your matches.</p><div class="chips">${[...new Map(c).entries()].map(([v,l])=>`<button class="chip" data-a="tag" data-k="${k}" data-v="${v}" aria-pressed="${(r.tags||[]).includes(v)}">${esc(l)}</button>`).join('')}</div></section>
    <div class="row wrap" style="margin-top:26px"><button class="btn go grow" data-a="close">Done</button><button class="btn grow" data-a="unrate" data-k="${k}">Remove rating</button></div>`}
   else o+=`<p class="dim" style="margin:20px 0 14px">Tap a star to rate it.</p><button class="btn wide" data-a="unseen" data-k="${k}">Haven’t watched it yet</button>`;
@@ -558,7 +562,7 @@ const act={
  svc(v){f={...f,s:+v.v,q:'',sort:'match'};act.tab({v:'all'})},buried(){f={...f,s:0,q:'',sort:'buried'};act.tab({v:'all'})},
  fs(v){f.s=+v.v;shown=60;const y=scrollY,x=document.querySelector('main .strip').scrollLeft;render();document.querySelector('main .strip').scrollLeft=x;scrollTo(0,y)},seen(){f.seen=!f.seen;results()},
  star(v){$('#bar').innerHTML='';openRate(v.k,+v.n)},setstar:v=>top().pick(+v.n),duel(v){if(top())return top().choose(v.n);
-  if(v.n==='later')duel=null;else if(answer(duel,v.n)){const r=u.ratings[duel.k];placed=`${r.it.n} is number ${u.order.indexOf(r.k)+1} of ${u.order.length}`;duel=null;learnSoon();if(placing)nextPlace()}else if(!duel)return;
+  if(v.n==='later')duel=null;else if(answer(duel,v.n)){const r=u.ratings[duel.k];placed=`${r.it.n} is number ${rankOf(r.k)} of ${plural(mates(r.k).length,sort2(r.k))}`;duel=null;learnSoon();if(placing)nextPlace()}else if(!duel)return;
   else if(v.n!=='b'&&duel.lo>=duel.hi)duel=null;if(v.n==='later')placing=false;drawDeck()},
  again:()=>top().again(),vote:v=>vote(v.v),later(v){u.later=v.v==='1';save();drawDeck()},placeall(){placing=true;act.tab({v:'rate'});nextPlace();drawDeck()},
  unseen(v){u.skip[v.k]=Date.now();u.asked[v.k]=1;delete u.pend[v.k];save();closeSheet()},rerate:v=>openRate(v.k),
@@ -570,7 +574,7 @@ const act={
  watch(v){u.pend[v.k]=Date.now();save()},
  decklist(){const i=deck.shift(),{r,x,...it}=i;undo={n:i.n,i,was:u.list[i.k]};u.list[i.k]={it,at:Date.now()};u.skip[i.k]=Date.now();save();drawDeck()},
  undo(){const{i,was}=undo;delete u.ratings[i.k];delete u.skip[i.k];delete u.asked[i.k];if(was)u.list[i.k]=was;else delete u.list[i.k];u.order=u.order.filter(k=>k!==i.k);deck=[i,...deck.filter(x=>x.k!==i.k)];undo=null;duel=null;placed='';learnSoon();save();drawDeck()},
- you(v){you=v.v;render()},
+ you(v){you=v.v;render()},rt(v){rt=v.v;rg='';render()},
  mv(v){const vis=rated().filter(inRank).map(r=>r.k),n=vis.indexOf(v.k),o=vis[n+ +v.n];if(!o)return;const a=u.ratings[v.k],b=u.ratings[o];u.order=u.order.filter(k=>k!==v.k);u.order.splice(u.order.indexOf(o)+(+v.n>0?1:0),0,v.k);
   if(a.stars!==b.stars){a.stars=b.stars;/* keep stars and order in step */say(`${a.it.n} is now ${plural(a.stars,'star')}.`)}learn();save();const y=scrollY;render();scrollTo(0,y);document.querySelector(`.mv [data-k="${v.k}"][data-n="${v.n}"]`)?.focus({preventScroll:true})},
  adj(v){const n=clamp((u.adj[v.v]||0)+ +v.n,-2,1);if(n)u.adj[v.v]=n;else delete u.adj[v.v];learn();save();const y=scrollY;render();scrollTo(0,y)},
